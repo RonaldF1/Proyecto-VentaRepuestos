@@ -8,4 +8,5 @@ Route::prefix('v1')->group(function (): void {
     require base_path('src/Catalogo/Productos/Infrastructure/Http/routes.php');
     require base_path('src/Pedidos/Pedidos/Infrastructure/Http/routes.php');
     require base_path('src/Integracion/Bitacora/Infrastructure/Http/routes.php');
+    require base_path('src/Reconciliacion/Infrastructure/Http/routes.php');
 });

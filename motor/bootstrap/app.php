@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands([
         \Src\Catalogo\Productos\Infrastructure\Console\SincronizarProductosCommand::class,
+        \Src\Reconciliacion\Infrastructure\Console\ReconciliarCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         //
