@@ -1,0 +1,3 @@
+SOAP Fault
+faultcode=soap:Server
+faultstring=Error interno del inventario heredado.

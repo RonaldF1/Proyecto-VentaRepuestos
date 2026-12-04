@@ -1,0 +1,3 @@
+﻿soap=OK
+version=8.5.11
+ini=C:\php\php-8.5.11-nts-Win32-vs17-x64\php.ini
