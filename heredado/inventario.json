@@ -1,0 +1,111 @@
+{
+    "bodega_principal": "BOD-CENTRAL",
+    "generado_en": "2026-11-28T08:00:00-06:00",
+    "articulos": [
+        {
+            "codigo": "CONTRATO-001",
+            "descripcion": "CAFE TARRAZU GRANO 250G",
+            "categoria": "CAF-GR",
+            "existencias": 37,
+            "bodega": "BOD-CENTRAL"
+        },
+        {
+            "codigo": "CAF-TAR",
+            "descripcion": "CAFE TARRAZU MOLIDO",
+            "categoria": "CAF-MOL",
+            "existencias": 18,
+            "bodega": "BOD-CENTRAL"
+        },
+        {
+            "codigo": "CAF-BRU-500",
+            "descripcion": "CAFE BRUNCA GRANO 500G",
+            "categoria": "CAF-GR",
+            "existencias": 11,
+            "bodega": "BOD-CENTRAL"
+        },
+        {
+            "codigo": "CAF-ORO-250",
+            "descripcion": "CAFE OROSI MOLIDO 250G",
+            "categoria": "CAF-MOL",
+            "existencias": 26,
+            "bodega": "BOD-CENTRAL"
+        },
+        {
+            "codigo": "CAF-TUR-250",
+            "descripcion": "CAFE TURRIALBA GRANO 250G",
+            "categoria": "CAF-GR",
+            "existencias": 6,
+            "bodega": "BOD-CENTRAL"
+        },
+        {
+            "codigo": "CAF-GUA-1K",
+            "descripcion": "CAFE GUANACASTE GRANO 1KG",
+            "categoria": "CAF-GR",
+            "existencias": 9,
+            "bodega": "BOD-CENTRAL"
+        },
+        {
+            "codigo": "CAF-VCE-250",
+            "descripcion": "CAFE VALLE CENTRAL MOL 250G",
+            "categoria": "CAF-MOL",
+            "existencias": 21,
+            "bodega": "BOD-CENTRAL"
+        },
+        {
+            "codigo": "CAF-VOC-500",
+            "descripcion": "CAFE VALLE OCC GRANO 500G",
+            "categoria": "CAF-GR",
+            "existencias": 14,
+            "bodega": "BOD-CENTRAL"
+        },
+        {
+            "codigo": "CAF-TRI-250",
+            "descripcion": "CAFE TRES RIOS MOLIDO 250G",
+            "categoria": "CAF-MOL",
+            "existencias": 12,
+            "bodega": "BOD-CENTRAL"
+        },
+        {
+            "codigo": "CER-TAZA-01",
+            "descripcion": "TAZA CERAMICA LOGO NEGRO",
+            "categoria": "ACC-CER",
+            "existencias": 33,
+            "bodega": "BOD-ACC"
+        },
+        {
+            "codigo": "PREN-FRA-600",
+            "descripcion": "PRENSA FRANCESA 600ML",
+            "categoria": "ACC-PRE",
+            "existencias": 4,
+            "bodega": "BOD-ACC"
+        },
+        {
+            "codigo": "MOL-MANUAL",
+            "descripcion": "MOLINO MANUAL CAFE",
+            "categoria": "ACC-MOL",
+            "existencias": 7,
+            "bodega": "BOD-ACC"
+        },
+        {
+            "codigo": "FILTRO-P100",
+            "descripcion": "FILTRO PAPEL 100 UND",
+            "categoria": "ACC-FIL",
+            "existencias": 55,
+            "bodega": "BOD-ACC"
+        },
+        {
+            "codigo": "REP-ACE-5W30",
+            "descripcion": "ACEITE MOTOR 5W30 1L",
+            "categoria": "LUB-ACE",
+            "existencias": 40,
+            "bodega": "BOD-REP"
+        },
+        {
+            "codigo": "TER-INFR-01",
+            "descripcion": "TERMOMETRO INFRARROJO",
+            "categoria": "HER-TER",
+            "existencias": 3,
+            "bodega": "BOD-HER"
+        }
+    ]
+}
