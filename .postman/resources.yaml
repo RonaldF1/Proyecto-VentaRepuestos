@@ -12,6 +12,9 @@ resourceNameMappings:
     - ../postman/specs/Motor de integración · Contrato obligatorio ITI-621/openapi.yaml: Motor de integración · Contrato obligatorio ITI-621
     - ../postman/specs/practica-guiada.postman_collection.json/practica-guiada.postman_collection.json.json: practica-guiada.postman_collection.json
 
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
 cloudResources:
   collections:
     ../postman/collections/Shippo - envios y rastreo (Investigacion 1): 45006910-5db4-46f2-88ed-d1c15080e029
+    ../postman/collections/InventarioService: 3c4b7e70-bad8-4956-9e54-1fa9e3ff2a1e

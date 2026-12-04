@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{InventarioPortBaseUrl}}/index.php"
+method: POST
+headers:
+  Content-Type: text/xml; charset=utf-8
+  SOAPAction: urn:rdc:heredado:inventario#ListarInventario
+body:
+  type: xml
+  content: |
+    <?xml version="1.0" encoding="utf-8"?>
+    <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+      <soap:Body>
+        <tns:ListarInventarioRequest xmlns:tns="urn:rdc:heredado:inventario"/>
+      </soap:Body>
+    </soap:Envelope>
+examples: ./.resources/ListarInventario.resources/examples
+order: 1000

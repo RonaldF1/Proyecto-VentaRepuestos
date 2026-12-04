@@ -1,0 +1,39 @@
+$kind: http-example
+request:
+  url: https://proyecto-ventarepuestos.onrender.com/index.php
+  method: POST
+  headers:
+    Content-Type: text/xml; charset=utf-8
+    SOAPAction: urn:rdc:heredado:inventario#ListarInventario
+  body:
+    type: xml
+    content: |
+      <?xml version="1.0" encoding="utf-8"?>
+      <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+        <soap:Body>
+          <tns:ListarInventarioRequest xmlns:tns="urn:rdc:heredado:inventario"/>
+        </soap:Body>
+      </soap:Envelope>
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: text/xml; charset=utf-8
+  body:
+    type: xml
+    content: |
+      <?xml version="1.0" encoding="utf-8"?>
+      <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+        <soap:Body>
+          <tns:ListarInventarioResponse xmlns:tns="urn:rdc:heredado:inventario">
+            <tns:articulo>
+              <tns:codigo>string</tns:codigo>
+              <tns:descripcion>string</tns:descripcion>
+              <tns:categoria>string</tns:categoria>
+              <tns:existencias>100</tns:existencias>
+              <tns:bodega>string</tns:bodega>
+            </tns:articulo>
+          </tns:ListarInventarioResponse>
+        </soap:Body>
+      </soap:Envelope>
+order: 1000

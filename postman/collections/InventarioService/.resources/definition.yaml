@@ -1,0 +1,5 @@
+$kind: collection
+description: |+
+  
+variables:
+  InventarioPortBaseUrl: https://proyecto-ventarepuestos.onrender.com
