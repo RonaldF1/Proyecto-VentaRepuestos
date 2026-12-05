@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Conectores\ConectorInterface;
+use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Src\Pedidos\Pedidos\Domain\Contracts\ConectorLogisticoPort;
 use Src\Pedidos\Pedidos\Domain\Contracts\NormalizadorDireccionPort;
@@ -16,9 +21,6 @@ use Src\Pedidos\Pedidos\Infrastructure\Adapters\ShippoConectorAdapter;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         $this->app->bind(ConectorLogisticoPort::class, function ($app) {
@@ -26,7 +28,9 @@ class AppServiceProvider extends ServiceProvider
 
             return match ($proveedor) {
                 'shippo' => new ShippoConectorAdapter(),
-                default => throw new \RuntimeException("Proveedor de conector '{$proveedor}' no soportado."),
+                default => throw new \RuntimeException(
+                    "Proveedor de conector '{$proveedor}' no soportado."
+                ),
             };
         });
 
@@ -39,12 +43,71 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         Date::use(CarbonImmutable::class);
         Model::shouldBeStrict(! $this->app->environment('production'));
+
+        // 1. TOKENS: 5 solicitudes por minuto por IP.
+        RateLimiter::for('tokens', function (Request $request) {
+            return Limit::perMinute(5)
+                ->by('tokens:' . $request->ip())
+                ->response(function (Request $request, array $headers) {
+                    return response()->json([
+                        'error' => [
+                            'codigo' => 'limite_excedido',
+                            'mensaje' => 'Demasiados intentos. Intente mas tarde.',
+                            'detalles' => [],
+                        ],
+                    ], 429, $headers);
+                });
+        });
+
+        // 2. API: 60 solicitudes por minuto por token.
+        RateLimiter::for('api', function (Request $request) {
+            $identificador = $request->bearerToken()
+                ?: 'ip:' . ($request->ip() ?? 'desconocida');
+
+            return Limit::perMinute(60)
+                ->by('api:' . hash('sha256', $identificador))
+                ->response(function (Request $request, array $headers) {
+                    return response()->json([
+                        'error' => [
+                            'codigo' => 'limite_excedido',
+                            'mensaje' => 'Limite de solicitudes de API excedido.',
+                            'detalles' => [],
+                        ],
+                    ], 429, $headers);
+                });
+        });
+
+        // 3. WEBHOOKS: 120 solicitudes por minuto por IP.
+        RateLimiter::for('webhooks', function (Request $request) {
+            return Limit::perMinute(120)
+                ->by('webhooks:' . ($request->ip() ?? 'desconocida'))
+                ->response(function (Request $request, array $headers) {
+                    return response()->json([
+                        'error' => [
+                            'codigo' => 'limite_excedido',
+                            'mensaje' => 'Limite de webhooks excedido.',
+                            'detalles' => [],
+                        ],
+                    ], 429, $headers);
+                });
+        });
+
+        // 4. PERMISOS: solo administrador ejecuta reconciliaciones.
+        Gate::define('ejecutar-reconciliacion', function (User $usuario): bool {
+            return $usuario->esAdministrador();
+        });
+
+        // 5. PERMISOS: operador y administrador acceden al panel.
+        Gate::define('ver-panel', function (User $usuario): bool {
+            return in_array(
+                $usuario->role,
+                ['operador', 'administrador'],
+                true
+            );
+        });
     }
 }
