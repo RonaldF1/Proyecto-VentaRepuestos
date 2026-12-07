@@ -1,8 +1,24 @@
-
 <?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use Laravel\Sanctum\Sanctum;
 
 // ETAPA 4 - Pruebas del contrato de la API
 // Todas se ejecutan localmente, sin internet ni consultas a BD.
+
+beforeEach(function () {
+    $user = new User();
+    $user->forceFill([
+        'id' => 1,
+        'name' => 'Contrato Test',
+        'email' => 'contrato@example.test',
+        'role' => 'administrador',
+    ]);
+
+    Sanctum::actingAs($user);
+});
 
 // 1. Validacion del SKU
 it('rechaza un SKU que supera los 100 caracteres', function () {

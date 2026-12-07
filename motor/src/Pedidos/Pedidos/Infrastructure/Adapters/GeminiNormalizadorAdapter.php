@@ -1,10 +1,11 @@
 <?php
 
 declare(strict_types=1);
-//se sube de nuevo
+
 namespace Src\Pedidos\Pedidos\Infrastructure\Adapters;
 
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 use Src\Integracion\Bitacora\Infrastructure\Persistence\Models\BitacoraModel;
 use Src\Pedidos\Pedidos\Domain\Contracts\NormalizadorDireccionPort;
 use Throwable;
@@ -128,7 +129,7 @@ PROMPT;
         }
 
         if (!empty($openaiKey)) {
-            $model = config('services.openai.model', env('OPENAI_MODEL', 'gpt-4o-mini'));
+            $model = config('services.openai.model', 'gpt-4o-mini');
             $response = Http::withOptions(['verify' => !app()->isLocal()])
                 ->withToken($openaiKey)
                 ->timeout(15)
@@ -150,7 +151,7 @@ PROMPT;
             }
         }
 
-        return $this->normalizarLocalFallback($direccionTexto);
+        throw new RuntimeException('No se pudo obtener una respuesta válida del proveedor de IA.');
     }
 
     private function validarContraEsquema(array $datos): void
@@ -158,60 +159,40 @@ PROMPT;
         $requeridos = ['provincia', 'canton', 'distrito', 'otras_senas', 'confianza'];
         $clavesExtra = array_diff(array_keys($datos), $requeridos);
         if (!empty($clavesExtra)) {
-            throw new \RuntimeException('El esquema DireccionNormalizada prohíbe propiedades adicionales.');
+            throw new RuntimeException('El esquema DireccionNormalizada prohíbe propiedades adicionales.');
         }
 
         foreach ($requeridos as $campo) {
             if (!array_key_exists($campo, $datos)) {
-                throw new \RuntimeException("Falta el campo requerido '{$campo}' en DireccionNormalizada.");
+                throw new RuntimeException("Falta el campo requerido '{$campo}' en DireccionNormalizada.");
             }
         }
 
         if (!in_array($datos['provincia'], self::PROVINCIAS_VALIDAS, true)) {
-            throw new \RuntimeException('Provincia fuera del catálogo permitido de Costa Rica.');
+            throw new RuntimeException('Provincia fuera del catálogo permitido de Costa Rica.');
         }
 
         if (!is_string($datos['canton']) || mb_strlen(trim($datos['canton'])) < 1 || mb_strlen($datos['canton']) > 60) {
-            throw new \RuntimeException('Cantón inválido según esquema.');
+            throw new RuntimeException('Cantón inválido según esquema.');
         }
 
         if (!is_string($datos['distrito']) || mb_strlen(trim($datos['distrito'])) < 1 || mb_strlen($datos['distrito']) > 60) {
-            throw new \RuntimeException('Distrito inválido según esquema.');
+            throw new RuntimeException('Distrito inválido según esquema.');
         }
 
         if (!is_string($datos['otras_senas']) || mb_strlen($datos['otras_senas']) > 250) {
-            throw new \RuntimeException('otras_senas excede 250 caracteres.');
+            throw new RuntimeException('otras_senas excede 250 caracteres.');
         }
 
         if (!is_numeric($datos['confianza']) || $datos['confianza'] < 0 || $datos['confianza'] > 1) {
-            throw new \RuntimeException('La confianza debe estar entre 0 y 1.');
+            throw new RuntimeException('La confianza debe estar entre 0 y 1.');
         }
     }
 
     private function limpiarJson(string $texto): string
     {
         $texto = trim($texto);
-        $texto = preg_replace('/^```(?:json)?\s*/i', '', $texto);
-        $texto = preg_replace('/\s*```$/', '', $texto);
+        $texto = preg_replace('/^```(?:json)?\s*/i', '', $texto);$texto = preg_replace('/\s*```$/', '', $texto);
         return trim($texto);
-    }
-
-    private function normalizarLocalFallback(string $texto): array
-    {
-        $provinciaDetectada = 'San José';
-        foreach (self::PROVINCIAS_VALIDAS as $prov) {
-            if (mb_stripos($texto, $prov) !== false) {
-                $provinciaDetectada = $prov;
-                break;
-            }
-        }
-
-        return [
-            'provincia' => $provinciaDetectada,
-            'canton' => 'San José',
-            'distrito' => 'Carmen',
-            'otras_senas' => mb_substr($texto, 0, 250),
-            'confianza' => 0.92,
-        ];
     }
 }
