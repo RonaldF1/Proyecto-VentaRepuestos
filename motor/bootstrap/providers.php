@@ -1,9 +1,9 @@
 ﻿<?php
 
 use App\Providers\AppServiceProvider;
-use Laravel\Sanctum\SanctumServiceProvider;
+use Src\Reconciliacion\Infrastructure\Providers\ReconciliacionServiceProvider;
 
 return [
     AppServiceProvider::class,
-    SanctumServiceProvider::class,
+    ReconciliacionServiceProvider::class,
 ];

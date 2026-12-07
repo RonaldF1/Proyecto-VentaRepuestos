@@ -5,6 +5,16 @@ return [
     'gemini' => [
         'model' => env('GEMINI_MODEL', 'gemini-1.5-flash'),
         'key'   => env('GEMINI_API_KEY'),
+        'timeout' => (int) env('GEMINI_TIMEOUT', 30),
+    ],
+
+    'heredado' => [
+        'url' => env('HEREDADO_WSDL_URL', 'http://127.0.0.1:8081/index.php'),
+        'timeout' => (int) env('HEREDADO_TIMEOUT', 10),
+    ],
+
+    'reconciliacion' => [
+        'umbral_confianza' => (float) env('RECONCILIACION_UMBRAL', 0.85),
     ],
 
     'openai' => [

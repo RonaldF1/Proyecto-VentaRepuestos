@@ -1,0 +1,37 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "PropuestaReconciliacion",
+    "description": "Salida estructurada que el modelo de IA devuelve para un articulo del sistema heredado que no tuvo pareja por SKU (Proyecto Integrador, apartado 4.2.3). El motor valida cada respuesta contra este esquema antes de usarla; una respuesta que no cumpla se descarta y queda en la bitacora. El umbral de 0,85 es una regla del motor, no del esquema. id_producto se refiere al id interno de la tabla productos del motor; null significa que el articulo no corresponde a ningun producto de la tienda.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "codigo_articulo",
+        "id_producto",
+        "confianza",
+        "justificacion"
+    ],
+    "properties": {
+        "codigo_articulo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+        },
+        "id_producto": {
+            "type": [
+                "integer",
+                "null"
+            ],
+            "minimum": 1
+        },
+        "confianza": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+        },
+        "justificacion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+        }
+    }
+}

@@ -1,0 +1,48 @@
+Integracion real SOAP -> motor -> cola de reconciliacion
+Fecha: 2026-12-03
+Entorno: PHP 8.5.11, SQLite temporal, servidor heredado en http://127.0.0.1:8081/index.php
+IA: doble que devuelve id_producto=null y confianza 0.2 (no se llama a Gemini)
+Tienda: doble en memoria (no se llama a WooCommerce)
+
+Preparacion:
+  php artisan migrate:fresh --seed --force
+  (DB_CONNECTION=sqlite, DB_DATABASE=<temporal>, APP_ENV=testing)
+
+Ejecucion:
+  SoapInventarioAdapter::listarInventario() contra el servicio real
+  ReconciliadorService::ejecutar()
+
+Salida:
+{
+    "resumen": {
+        "ejecutada": true,
+        "run_id": "8452ffca-a123-4e32-af63-e291e9f3f01e",
+        "articulos": 15,
+        "por_sku": 9,
+        "propuestas_ia": 6,
+        "aplicadas": 9,
+        "pendientes": 6,
+        "descartadas": 0,
+        "errores": 0
+    },
+    "ia_llamadas": 6,
+    "actualizaciones_tienda": [
+        [41, 37], [42, 18], [43, 11], [44, 26], [45, 6],
+        [46, 9], [47, 21], [48, 14], [49, 12]
+    ],
+    "bitacora_heredado": {
+        "estado": "exito",
+        "codigo_http": 200,
+        "intentos": 1
+    },
+    "reconciliaciones": 15,
+    "pendientes": 6
+}
+
+Interpretacion:
+- Los 15 articulos del SOAP real llegaron al motor.
+- 9 se emparejaron por SKU sin IA y actualizaron existencias.
+- 6 pasaron por la IA simulada; como devolvio confianza 0.2 e id_producto null,
+  quedaron en la cola de revision.
+- La llamada SOAP quedo en la bitacora como sistema=heredado, estado=exito,
+  codigo_http=200.
