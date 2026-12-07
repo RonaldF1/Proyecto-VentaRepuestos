@@ -5,9 +5,10 @@ namespace App\Services;
 use App\Models\Bitacora;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Src\Pedidos\Pedidos\Domain\Contracts\NormalizadorDireccionPort;
 use Throwable;
 
-class NormalizadorDireccionService
+class NormalizadorDireccionService implements NormalizadorDireccionPort
 {
     private const PROVINCIAS_VALIDAS = [
         'San José',
@@ -33,7 +34,6 @@ class NormalizadorDireccionService
             $promptSistema = $this->obtenerPromptSistema();
             $datos = $this->consultarModelo($direccionTexto, $promptSistema);
 
-            // Validar estrictamente contra el esquema DireccionNormalizada (Contrato C7)
             $this->validarContraEsquema($datos);
 
             $confianza = (float) $datos['confianza'];
@@ -164,8 +164,7 @@ class NormalizadorDireccionService
             }
         }
 
-        // Respaldo determinista local seguro para garantizar estado normalizada en pruebas
-        return $this->normalizarLocalFallback($direccionTexto);
+        throw new RuntimeException('No se pudo obtener una respuesta válida del proveedor de IA.');
     }
 
     private function validarContraEsquema(array $datos): void
@@ -209,24 +208,5 @@ class NormalizadorDireccionService
         $texto = preg_replace('/^```(?:json)?\s*/i', '', $texto);$texto = preg_replace('/\s*```$/', '', $texto);
 
         return trim($texto);
-    }
-
-    private function normalizarLocalFallback(string $texto): array
-    {
-        $provinciaDetectada = 'San José';
-        foreach (self::PROVINCIAS_VALIDAS as $prov) {
-            if (mb_stripos($texto, $prov) !== false) {
-                $provinciaDetectada = $prov;
-                break;
-            }
-        }
-
-        return [
-            'provincia' => $provinciaDetectada,
-            'canton' => 'San José',
-            'distrito' => 'Carmen',
-            'otras_senas' => mb_substr($texto, 0, 250),
-            'confianza' => 0.92,
-        ];
     }
 }
