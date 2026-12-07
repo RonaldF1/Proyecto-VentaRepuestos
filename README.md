@@ -222,3 +222,28 @@ Los cambios de las pruebas fueron subidos a la rama `dylan-desarrollo` y present
 - **Pull Request:** [Ver PR #52](https://github.com/RonaldF1/Proyecto-VentaRepuestos/pull/52)
 
 > **Nota:** Las pruebas automatizadas del contrato de la API y la demostración del recorrido completo constituyen evidencias diferentes de la entrega.
+
+---
+
+### 4.7 Informe de Calidad y Verificación de Contrato
+
+**Responsable:** Christopher Fernández Zamora
+
+Se consolidaron las métricas de calidad, accesibilidad, rendimiento y seguridad del sistema en [`docs/informe-calidad.md`](docs/informe-calidad.md):
+
+- **ISO/IEC 25010:** Fiabilidad operativa del **84.62%** (`55/65` operaciones válidas en `exito` o `duplicado`, `100%` en `conector`) y tiempos promedio de respuesta de `2.08 ms` (`conector`), `124.13 ms` (`tienda`) y `1325.38 ms` (`ia`).
+- **Google Lighthouse (móvil):** Comparativa contra la línea base (`docs/calidad-inicial.md`), alcanzando `100` en SEO y `66` en rendimiento de inicio.
+- **WCAG 2.2 (A/AA):** Verificación de contraste (`18.88`), foco visible (`2.4.7`), idioma (`lang="es-CR"`) y detección de `4` imágenes sin atributo `alt` en vista de producto.
+- **OWASP API Security Top 10 (2023):** Revisión de `API2`, `API4`, `API5`, `API6` y `API8` con evidencias en pruebas automatizadas y configuración.
+- **Contrato OpenAPI v1 con Newman:** Ejecución completa de `postman/motor-contrato.postman_collection.json` con token Sanctum: **12 peticiones y 64 aserciones aprobadas (0 fallos)**.
+
+```bash
+newman run postman/motor-contrato.postman_collection.json -e postman/motor-local.postman_environment.json --env-var "token=<SANCTUM_TOKEN>"
+
+### 4.8 Cierre, Documentación y Etiqueta Final (`v-final`)
+
+**Responsable:** Christopher Fernández Zamora
+
+- **Documentación del proyecto:** Consolidación del informe de calidad (`docs/informe-calidad.md`), auditoría (`docs/auditoria.md`) y actualización del `README.md` con las evidencias finales.
+- **Pruebas automatizadas y de contrato:** Validación de la suite Pest del motor y ejecución completa de la colección de contrato OpenAPI v1 con Newman (12 peticiones, 64 aserciones y 0 fallos).
+- **Versión de entrega:** Sincronización en la rama `main` y creación de la etiqueta anotada `v-final` para la entrega final del Proyecto Integrador (ITI-621).
