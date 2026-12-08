@@ -1,0 +1,5 @@
+url=https://proyecto-ventarepuestos.onrender.com/index.php?wsdl
+status=200
+content-type=text/xml; charset=utf-8
+bytes=2734
+soap-address=https://proyecto-ventarepuestos.onrender.com/index.php

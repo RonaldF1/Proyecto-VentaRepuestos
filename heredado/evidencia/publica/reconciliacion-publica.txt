@@ -1,0 +1,34 @@
+Integracion real: servicio SOAP publico en Render -> motor de reconciliacion
+Fecha: 2026-12-04
+URL: https://proyecto-ventarepuestos.onrender.com/index.php
+HEREDADO_TIMEOUT=60
+IA: doble que devuelve id_producto=null y confianza 0.2 (no se llama a Gemini)
+Tienda: doble en memoria (no se llama a WooCommerce)
+Base: SQLite temporal con migrate:fresh --seed
+
+Salida:
+{
+    "url": "https://proyecto-ventarepuestos.onrender.com/index.php",
+    "duracion_segundos": 1.4,
+    "resumen": {
+        "ejecutada": true,
+        "run_id": "fb057f8b-beda-4abf-aef8-fe282535164e",
+        "articulos": 15,
+        "por_sku": 9,
+        "propuestas_ia": 6,
+        "aplicadas": 9,
+        "pendientes": 6,
+        "descartadas": 0,
+        "errores": 0
+    },
+    "ia_llamadas": 6,
+    "actualizaciones_tienda": 9,
+    "bitacora_heredado": {
+        "estado": "exito",
+        "codigo_http": 200,
+        "intentos": 1,
+        "error": null
+    },
+    "reconciliaciones": 15,
+    "pendientes": 6
+}

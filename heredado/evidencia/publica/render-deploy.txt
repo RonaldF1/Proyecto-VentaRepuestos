@@ -1,0 +1,64 @@
+==> Cloning from https://github.com/RonaldF1/Proyecto-VentaRepuestos
+==> Checking out commit 4cac38bd2fbca31288249096dfe5f1e51fd2f3c5 in branch main
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 593B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/php:8.3-apache
+#2 ...
+
+#3 [auth] library/php:pull render-prod/docker-mirror-repository/library/php:pull token for us-west1-docker.pkg.dev
+#3 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/php:8.3-apache
+#2 DONE 1.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [1/4] FROM docker.io/library/php:8.3-apache@sha256:28e8ffe3a7265b554113c252d42f1367edcc7f2d4d925f87c31b8529e1e58fcd
+#5 resolve docker.io/library/php:8.3-apache@sha256:28e8ffe3a7265b554113c252d42f1367edcc7f2d4d925f87c31b8529e1e58fcd done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 31.23kB done
+#6 DONE 0.0s
+
+#7 [3/4] COPY . /var/www/html/
+#7 CACHED
+
+#8 [2/4] RUN apt-get update  && apt-get install -y --no-install-recommends libxml2-dev  && docker-php-ext-install soap  && rm -rf /var/lib/apt/lists/*  && a2enmod rewrite  && printf '%s\n' 'SetEnvIf X-Forwarded-Proto "^https$" HTTPS=on'       > /etc/apache2/conf-available/https-proxy.conf  && a2enconf https-proxy
+#8 CACHED
+
+#9 [4/4] RUN sed -ri -e 's!/var/www/html!/var/www/html/public!g'       /etc/apache2/sites-available/*.conf       /etc/apache2/apache2.conf       /etc/apache2/conf-available/*.conf
+#9 CACHED
+
+#10 exporting to image
+#10 exporting layers done
+#10 pushing layers
+#10 pushing layers 2.5s done
+#10 DONE 2.7s
+
+#11 exporting cache to registry
+#11 sending cache export
+#11 sending cache export 4.0s done
+#11 DONE 4.0s
+==> Deploying...
+==> Setting WEB_CONCURRENCY=1 by default, based on available CPUs in the instance
+AH00558: apache2: Could not reliably determine the server's fully qualified domain name, using 10.27.12.109. Set the 'ServerName' directive globally to suppress this message
+AH00558: apache2: Could not reliably determine the server's fully qualified domain name, using 10.27.12.109. Set the 'ServerName' directive globally to suppress this message
+[Fri Dec 04 02:29:25.698780 2026] [mpm_prefork:notice] [pid 1:tid 1] AH00163: Apache/2.4.71 (Debian) PHP/8.3.37 configured -- resuming normal operations
+[Fri Dec 04 02:29:25.698838 2026] [core:notice] [pid 1:tid 1] AH00094: Command line: 'apache2 -D FOREGROUND'
+::1 - - [04/Dec/2026:02:29:27 +0000] "HEAD / HTTP/1.1" 200 154 "-" "Go-http-client/1.1"
+==> New primary port detected: 80. Restarting deploy to update network configuration...
+==> Docs on specifying a port: https://render.com/docs/web-services#port-binding
+AH00558: apache2: Could not reliably determine the server's fully qualified domain name, using 10.29.175.223. Set the 'ServerName' directive globally to suppress this message
+AH00558: apache2: Could not reliably determine the server's fully qualified domain name, using 10.29.175.223. Set the 'ServerName' directive globally to suppress this message
+[Fri Dec 04 02:30:06.252584 2026] [mpm_prefork:notice] [pid 1:tid 1] AH00163: Apache/2.4.71 (Debian) PHP/8.3.37 configured -- resuming normal operations
+[Fri Dec 04 02:30:06.252621 2026] [core:notice] [pid 1:tid 1] AH00094: Command line: 'apache2 -D FOREGROUND'
+[Fri Dec 04 02:30:12.358302 2026] [mpm_prefork:notice] [pid 1:tid 1] AH00170: caught SIGWINCH, shutting down gracefully
+==> Your service is live 🎉
+::1 - - [04/Dec/2026 02:30:13 +0000] "GET / HTTP/1.1" 200 173 "-" "Go-http-client/2.0"
+
+Available at your primary URL https://proyecto-ventarepuestos.onrender.com

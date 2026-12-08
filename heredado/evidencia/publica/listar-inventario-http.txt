@@ -1,0 +1,5 @@
+url=https://proyecto-ventarepuestos.onrender.com/index.php
+metodo=POST
+content-type=text/xml; charset=utf-8
+status=200
+articulos=15

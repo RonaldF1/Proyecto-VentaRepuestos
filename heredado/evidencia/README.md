@@ -134,7 +134,7 @@ servicio SOAP real (sin doble del heredado), con IA y tienda simuladas para no
 depender de claves externas. Resultado en `integracion-soap.txt`:
 
 ```text
-articulos=15, por_sku=9, propuestas_ia=6, aplicadas=9, pendientes=6, errores=0
+articulos=15, por_sku=9, propuestas_ia=6, aplicadas=8, pendientes=7, errores=0
 bitacora heredado: estado=exito, codigo_http=200
 ```
 
@@ -143,7 +143,20 @@ que el flujo de reconciliación completo llega hasta la cola de revisión.
 
 ## 6. Despliegue con HTTPS
 
-Ver `heredado/DESPLIEGUE.md`. El repo no incluye credenciales ni servidor de
-producción; la guía deja los pasos de subida, VirtualHost/Nginx, TLS y variable
-`HEREDADO_WSDL_URL`. Cuando exista la URL pública, repetir los comandos de las
-secciones 2 a 4 contra `https://<host>/index.php` y guardar la salida aquí.
+El servicio está desplegado en Render:
+
+```text
+https://proyecto-ventarepuestos.onrender.com/index.php
+```
+
+La evidencia capturada contra esa URL está en `publica/`:
+
+- WSDL público con `soap:address` en HTTPS (`publica/wsdl.xml`).
+- `ListarInventario` con los 15 artículos (`publica/listar-inventario.txt`).
+- SOAP Fault público con HTTP 500 (`publica/soap-fault.txt`).
+- Reconciliación del motor contra la URL pública
+  (`publica/reconciliacion-publica.txt`).
+
+Ver `publica/README.md` para el detalle del despliegue (Dockerfile, PHP 8.3.37,
+`ext-soap`, Root Directory `heredado/`) y `heredado/DESPLIEGUE.md` para la guía
+de Apache/Nginx y Render.
