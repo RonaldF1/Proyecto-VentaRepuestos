@@ -21,8 +21,12 @@ $rutaWsdl = __DIR__.'/../inventario.wsdl';
 
 $esHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && $_SERVER['HTTPS'] !== 'off';
 $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1:8081';
+$hostPermitido = getenv('HEREDADO_PUBLIC_HOST') ?: $host;
+if (! preg_match('/^[a-zA-Z0-9.\-:]+$/', $hostPermitido) || str_contains($hostPermitido, '..')) {
+    $hostPermitido = '127.0.0.1:8081';
+}
 $ruta = strtok($_SERVER['REQUEST_URI'] ?? '/index.php', '?') ?: '/index.php';
-$baseUrl = ($esHttps ? 'https' : 'http').'://'.$host.$ruta;
+$baseUrl = ($esHttps ? 'https' : 'http').'://'.$hostPermitido.$ruta;
 
 $wsdl = file_get_contents($rutaWsdl);
 

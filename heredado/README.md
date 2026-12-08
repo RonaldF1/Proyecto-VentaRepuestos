@@ -68,26 +68,46 @@ con una página de error. La evidencia capturada está en `heredado/evidencia/`.
 
 ## Despliegue
 
-Ver `heredado/DESPLIEGUE.md` para los pasos de Apache/Nginx, HTTPS y conexión del
-motor. Subir la carpeta `heredado/` a un hosting con PHP y HTTPS. El documento
-raíz debe apuntar a `public/`. Verificar desde internet:
+El servicio está publicado en Render con HTTPS:
+
+- Endpoint: <https://proyecto-ventarepuestos.onrender.com/index.php>
+- WSDL: <https://proyecto-ventarepuestos.onrender.com/index.php?wsdl>
+
+Render construye la imagen con `heredado/Dockerfile` (PHP 8.3 + Apache +
+`ext-soap`) y toma `heredado/` como Root Directory, por lo que el document root
+queda en `public/`.
+
+Verificar desde internet:
 
 ```powershell
-curl "https://<host>/index.php?wsdl"
+Invoke-WebRequest 'https://proyecto-ventarepuestos.onrender.com/index.php?wsdl' -UseBasicParsing
+php heredado/cliente-soap.php 'https://proyecto-ventarepuestos.onrender.com/index.php?wsdl'
 ```
 
 Probar la operación con `SoapClient` (desde el motor o un script aparte):
 
 ```php
-$cliente = new SoapClient('https://<host>/index.php?wsdl', ['cache_wsdl' => WSDL_CACHE_NONE]);
+$cliente = new SoapClient('https://proyecto-ventarepuestos.onrender.com/index.php?wsdl', ['cache_wsdl' => WSDL_CACHE_NONE]);
 $respuesta = $cliente->ListarInventario();
 ```
+
+En el motor, configurar:
+
+```dotenv
+HEREDADO_WSDL_URL=https://proyecto-ventarepuestos.onrender.com/index.php
+HEREDADO_TIMEOUT=60
+```
+
+El plan gratuito de Render suspende la instancia por inactividad; la primera
+petición puede tardar. Ver `heredado/DESPLIEGUE.md` para la guía de Apache/Nginx
+y `heredado/evidencia/publica/README.md` para la evidencia del despliegue.
 
 ## Pendientes (dueño: persona A)
 
 - [x] Verificar que el WSDL valide en un cliente externo (`SoapClient`).
-- [x] Probar un SOAP Fault forzando un error interno.
-- [x] Documentar la evidencia en `heredado/evidencia/`.
-- [ ] Configurar `HEREDADO_WSDL_URL` del motor con la URL pública (requiere
-      acceso al hosting).
-- [ ] Repetir la evidencia contra la URL HTTPS desplegada.
+- [x] Probar un SOAP Fault forzando un error interno en local.
+- [x] Desplegar `heredado/` con HTTPS (Render).
+- [x] Configurar la evidencia contra la URL pública.
+- [x] Registrar una reconciliación del motor contra el servicio público.
+- [ ] Importar el WSDL público en SoapUI o Postman y guardar la captura en
+      `heredado/evidencia/publica/`.

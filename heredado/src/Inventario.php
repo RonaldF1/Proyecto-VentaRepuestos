@@ -34,11 +34,20 @@ final class Inventario
         }
 
         $this->articulos = array_map(static function (array $articulo): array {
+            $existencias = $articulo['existencias'] ?? null;
+            if (is_string($existencias) && preg_match('/^-?\d+$/', $existencias) === 1) {
+                $existencias = (int) $existencias;
+            }
+
+            if (! is_int($existencias) || $existencias < 0) {
+                throw new RuntimeException('Existencias invalidas para el articulo '.(string) ($articulo['codigo'] ?? ''));
+            }
+
             return [
                 'codigo' => (string) ($articulo['codigo'] ?? ''),
                 'descripcion' => (string) ($articulo['descripcion'] ?? ''),
                 'categoria' => (string) ($articulo['categoria'] ?? ''),
-                'existencias' => (int) ($articulo['existencias'] ?? 0),
+                'existencias' => $existencias,
                 'bodega' => (string) ($articulo['bodega'] ?? 'BOD-CENTRAL'),
             ];
         }, $articulos);

@@ -36,6 +36,36 @@ heredado/
 
 No subir `cliente-soap.php` ni este README dentro de `public/`.
 
+### Render (opción usada)
+
+El servicio está desplegado en Render usando el `Dockerfile` incluido:
+
+```text
+https://proyecto-ventarepuestos.onrender.com/index.php
+https://proyecto-ventarepuestos.onrender.com/index.php?wsdl
+```
+
+Configuración del Web Service:
+
+| Campo | Valor |
+|---|---|
+| Repository | `RonaldF1/Proyecto-VentaRepuestos` |
+| Root Directory | `heredado` |
+| Runtime | Docker |
+| Dockerfile Path | `Dockerfile` (relativo a `heredado/`) |
+| Port | `80` (Render lo detecta y publica por HTTPS) |
+| Health Check Path | `/index.php?wsdl` (opcional) |
+| Environment | ninguna obligatoria |
+
+El `Dockerfile` parte de `php:8.3-apache`, compila `ext-soap`, habilita
+`mod_rewrite` y cambia el document root de Apache a `/var/www/html/public`.
+Render asigna el certificado HTTPS y reenvía `X-Forwarded-Proto: https`; por eso
+el `soap:address` del WSDL sale en `https://` sin tocar el código.
+
+> El plan gratuito suspende la instancia por inactividad. La primera petición
+> puede tardar decenas de segundos: usar `HEREDADO_TIMEOUT=60` en el motor o
+> mantener el servicio despierto con un monitor externo.
+
 ### Apache (VirtualHost)
 
 ```apache
@@ -92,8 +122,8 @@ Debe responder `OK articulos=15` y una línea por artículo.
 En el `.env` del motor:
 
 ```dotenv
-HEREDADO_WSDL_URL=https://heredado.example.com/index.php
-HEREDADO_TIMEOUT=10
+HEREDADO_WSDL_URL=https://proyecto-ventarepuestos.onrender.com/index.php
+HEREDADO_TIMEOUT=60
 ```
 
 Luego:
@@ -111,17 +141,31 @@ entorno del proxy o el `fastcgi_param HTTPS on;`.
 
 ## 5. Evidencia de despliegue
 
-Guardar en `heredado/evidencia/`:
+La evidencia de la URL pública está en `heredado/evidencia/publica/`:
 
-1. Salida de `curl` del WSDL (cabecera y `soap:address`).
-2. Salida de `cliente-soap.php` con los 15 artículos.
-3. Salida de `cliente-soap.php` contra un servicio con `HEREDADO_FORZAR_FALLO=1`
-   mostrando `faultcode=soap:Server` y `faultstring`.
-4. Una ejecución de `php artisan heredado:reconciliar` con `HEREDADO_WSDL_URL`
-   apuntando a la URL pública.
+1. `wsdl.xml` y `wsdl-http.txt`: WSDL por HTTPS con `soap:address` HTTPS.
+2. `listar-inventario.txt`: `cliente-soap.php` con los 15 artículos.
+3. `soap-fault.txt`: Fault público (HTTP 500 + `SOAP-ENV:Fault`).
+4. `reconciliacion-publica.txt`: reconciliación del motor contra la URL pública.
+5. `README.md`: informe del despliegue en Render.
 
-## Pendiente de infraestructura
+Para el Fault por error interno, en local o en un entorno de staging:
 
-Para completar el despliegue real hace falta acceso al hosting o dominio del
-equipo. En este repositorio no hay credenciales ni configuración de servidor, por
-lo que la guía anterior es el paso a ejecutar por quien tenga ese acceso.
+```powershell
+$env:HEREDADO_FORZAR_FALLO='1'
+php heredado/cliente-soap.php 'https://<host>/index.php?wsdl'
+```
+
+Desactivar la variable inmediatamente después de capturar la evidencia.
+
+## Estado actual del despliegue
+
+El servicio está desplegado y verificado en Render:
+
+- WSDL: <https://proyecto-ventarepuestos.onrender.com/index.php?wsdl>
+- Operación: <https://proyecto-ventarepuestos.onrender.com/index.php>
+- Commit: `4cac38bd`
+- PHP: 8.3.37 con `ext-soap`
+
+Pendiente: importar el WSDL público en SoapUI o Postman y guardar la captura en
+`heredado/evidencia/publica/`.
