@@ -8,9 +8,13 @@ use App\Conectores\ConectorInterface;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandFinished;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -109,5 +113,51 @@ class AppServiceProvider extends ServiceProvider
                 true
             );
         });
+
+        // 6. MIGRACIONES EN PGSQL: usar rol administrador (dueño) y restaurar rol de aplicación al finalizar.
+        if ($this->app->runningInConsole()) {
+            $comandosMigracion = [
+                'migrate',
+                'migrate:fresh',
+                'migrate:refresh',
+                'migrate:reset',
+                'migrate:rollback',
+                'migrate:install',
+                'db:wipe',
+            ];
+            $conexionOriginal = null;
+            $profundidad = 0;
+
+            Event::listen(CommandStarting::class, function (CommandStarting $event) use ($comandosMigracion, &$conexionOriginal, &$profundidad): void {
+                if (! in_array($event->command, $comandosMigracion, true)) {
+                    return;
+                }
+
+                $profundidad++;
+
+                if (
+                    $profundidad === 1
+                    && DB::getDefaultConnection() === 'pgsql'
+                    && empty($event->input->getOption('database'))
+                    && filled(config('database.connections.pgsql_admin.username'))
+                ) {
+                    $conexionOriginal = 'pgsql';
+                    DB::setDefaultConnection('pgsql_admin');
+                }
+            });
+
+            Event::listen(CommandFinished::class, function (CommandFinished $event) use ($comandosMigracion, &$conexionOriginal, &$profundidad): void {
+                if (! in_array($event->command, $comandosMigracion, true)) {
+                    return;
+                }
+
+                $profundidad = max(0, $profundidad - 1);
+
+                if ($profundidad === 0 && $conexionOriginal !== null) {
+                    DB::setDefaultConnection($conexionOriginal);
+                    $conexionOriginal = null;
+                }
+            });
+        }
     }
 }
