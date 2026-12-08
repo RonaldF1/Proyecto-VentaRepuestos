@@ -90,6 +90,25 @@ class ReconciliacionController extends ApiController
 
     public function revertir(Request $request, int $id, ReconciliadorService $servicio): JsonResponse
     {
+        $usuario = $request->user();
+
+        if ($usuario !== null && ! $usuario->esAdministrador()) {
+            $registro = ReconciliacionModel::query()->find($id);
+
+            if ($registro === null) {
+                return $this->errorResponse('no_encontrado', 'La propuesta no existe.', [], 404);
+            }
+
+            if ($registro->decidido_por !== null && (int) $registro->decidido_por !== (int) $usuario->getAuthIdentifier()) {
+                return $this->errorResponse(
+                    'prohibido',
+                    'Solo el usuario que tomo la decision o un administrador puede revertirla.',
+                    [],
+                    403,
+                );
+            }
+        }
+
         try {
             $datos = $servicio->revertir($id, $this->usuarioId($request));
         } catch (ModelNotFoundException) {
