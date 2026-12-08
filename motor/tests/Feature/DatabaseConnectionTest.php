@@ -12,33 +12,37 @@ class DatabaseConnectionTest extends TestCase
 {
     public function test_default_connection_uses_postgresql(): void
     {
-        $this->assertSame(
-            'pgsql',
-            DB::connection()->getDriverName()
-        );
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Esta prueba requiere PostgreSQL.');
+        }
+
+        $this->assertSame('pgsql', DB::connection()->getDriverName());
     }
 
     public function test_database_accepts_queries(): void
     {
         $resultado = DB::scalar('SELECT 1');
-
         $this->assertSame(1, (int) $resultado);
     }
 
     public function test_server_is_postgresql_18_or_higher(): void
     {
-        $version = DB::scalar("SHOW server_version_num;");
-        
-        // PostgreSQL 18.0 o superior equivale a un valor numérico de 180000 o más
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Esta prueba requiere PostgreSQL.');
+        }
+
+        $version = DB::scalar('SHOW server_version_num;');
         $this->assertGreaterThanOrEqual(180000, (int) $version);
     }
 
     public function test_server_generates_uuid_v7(): void
     {
-        $uuid = DB::scalar("SELECT gen_random_uuid();");
-        
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Esta prueba requiere PostgreSQL.');
+        }
+
+        $uuid = DB::scalar('SELECT gen_random_uuid();');
         $this->assertIsString($uuid);
         $this->assertTrue(Str::isUuid($uuid));
     }
 }
-

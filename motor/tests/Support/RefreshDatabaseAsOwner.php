@@ -13,6 +13,10 @@ trait RefreshDatabaseAsOwner
 
     protected function migrateFreshUsing(): array
     {
+        if (config('database.default') !== 'pgsql') {
+            return $this->frameworkMigrateFreshUsing();
+        }
+
         $baseApp = config('database.connections.pgsql.database');
         $baseAdmin = config('database.connections.pgsql_admin.database');
 

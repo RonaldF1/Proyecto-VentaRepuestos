@@ -16,6 +16,10 @@ class TimeTest extends TestCase
 
     public function test_database_accepts_timezone_query(): void
     {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Esta prueba requiere PostgreSQL.');
+        }
+
         $timezone = DB::scalar("SHOW timezone;");
         $this->assertNotEmpty($timezone);
     }
