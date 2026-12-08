@@ -1,5 +1,5 @@
 <?php
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshDatabaseAsOwner;
 use Src\Pedidos\Pedidos\Infrastructure\Adapters\ShippoConectorAdapter as ShippoConector;
 use Src\Pedidos\Pedidos\Infrastructure\Jobs\ProcesarPedidoWebhookJob;
 use Src\Integracion\Bitacora\Infrastructure\Persistence\Models\BitacoraModel as Bitacora;
@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
-uses(RefreshDatabase::class);
+uses(RefreshDatabaseAsOwner::class);
 beforeEach(function () {
     Http::preventStrayRequests();
     Config::set('services.webhook.secret', 'secreto-test-pest-2026');

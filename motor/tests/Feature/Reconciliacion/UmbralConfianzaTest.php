@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Prueba 4.6.1.c — Una propuesta con confianza menor que 0,85 queda pendiente
 // y no cambia las existencias. El valor exacto del umbral si se aplica.
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshDatabaseAsOwner;
 use Src\Catalogo\Productos\Infrastructure\Persistence\Models\ProductoModel;
 use Src\Reconciliacion\Application\ReconciliadorService;
 use Src\Reconciliacion\Domain\Servicios\ValidadorEsquemaReconciliacion;
@@ -14,7 +14,7 @@ use Tests\Support\Reconciliacion\ExistenciasFalsas;
 use Tests\Support\Reconciliacion\IaFalsa;
 use Tests\Support\Reconciliacion\InventarioFalso;
 
-uses(RefreshDatabase::class);
+uses(RefreshDatabaseAsOwner::class);
 
 function productoParaUmbral(): ProductoModel
 {

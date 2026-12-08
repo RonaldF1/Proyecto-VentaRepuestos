@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshDatabaseAsOwner;
 use Laravel\Sanctum\Sanctum;
 
-uses(RefreshDatabase::class);
+uses(RefreshDatabaseAsOwner::class);
 
 it('operador recibe 403 al ejecutar reconciliacion', function () {
     $operador = User::create([

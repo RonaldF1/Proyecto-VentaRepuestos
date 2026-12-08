@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Prueba 4.6.1.a — Un SOAP Fault del sistema heredado no interrumpe la
 // reconciliacion y queda en la bitacora.
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshDatabaseAsOwner;
 use Src\Integracion\Bitacora\Infrastructure\Persistence\Models\BitacoraModel;
 use Src\Reconciliacion\Application\ReconciliadorService;
 use Src\Reconciliacion\Domain\Servicios\ValidadorEsquemaReconciliacion;
@@ -13,7 +13,7 @@ use Tests\Support\Reconciliacion\ExistenciasFalsas;
 use Tests\Support\Reconciliacion\IaFalsa;
 use Tests\Support\Reconciliacion\InventarioFalso;
 
-uses(RefreshDatabase::class);
+uses(RefreshDatabaseAsOwner::class);
 
 it('un SOAP Fault del sistema heredado no interrumpe la reconciliacion y queda en la bitacora', function () {
     $ia = new IaFalsa();

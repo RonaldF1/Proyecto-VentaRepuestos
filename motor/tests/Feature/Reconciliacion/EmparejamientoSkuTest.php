@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Prueba 4.6.1.b — Un articulo con codigo igual a un SKU se empareja sin
 // llamar al modelo.
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshDatabaseAsOwner;
 use Src\Catalogo\Productos\Infrastructure\Persistence\Models\ProductoModel;
 use Src\Reconciliacion\Application\ReconciliadorService;
 use Src\Reconciliacion\Domain\Servicios\ValidadorEsquemaReconciliacion;
@@ -14,7 +14,7 @@ use Tests\Support\Reconciliacion\ExistenciasFalsas;
 use Tests\Support\Reconciliacion\IaFalsa;
 use Tests\Support\Reconciliacion\InventarioFalso;
 
-uses(RefreshDatabase::class);
+uses(RefreshDatabaseAsOwner::class);
 
 it('un articulo con codigo igual a un SKU se empareja sin llamar al modelo', function () {
     $producto = ProductoModel::create([

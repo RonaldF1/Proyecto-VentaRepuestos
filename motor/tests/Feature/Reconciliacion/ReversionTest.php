@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Prueba adicional de 4.2.7 — Revertir restaura las existencias anteriores y
 // devuelve la propuesta a pendiente.
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshDatabaseAsOwner;
 use Src\Catalogo\Productos\Infrastructure\Persistence\Models\ProductoModel;
 use Src\Reconciliacion\Application\ReconciliadorService;
 use Src\Reconciliacion\Domain\Servicios\ValidadorEsquemaReconciliacion;
@@ -15,7 +15,7 @@ use Tests\Support\Reconciliacion\ExistenciasFalsas;
 use Tests\Support\Reconciliacion\IaFalsa;
 use Tests\Support\Reconciliacion\InventarioFalso;
 
-uses(RefreshDatabase::class);
+uses(RefreshDatabaseAsOwner::class);
 
 it('revertir restaura las existencias anteriores y devuelve la propuesta a pendiente', function () {
     $producto = ProductoModel::create([

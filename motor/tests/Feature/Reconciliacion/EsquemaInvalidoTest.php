@@ -6,7 +6,7 @@ declare(strict_types=1);
 // descarta. Cubre propiedad obligatoria ausente, confianza fuera de [0,1],
 // propiedad adicional no permitida e id_producto inexistente.
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshDatabaseAsOwner;
 use Src\Catalogo\Productos\Infrastructure\Persistence\Models\ProductoModel;
 use Src\Reconciliacion\Application\ReconciliadorService;
 use Src\Reconciliacion\Domain\Servicios\ValidadorEsquemaReconciliacion;
@@ -15,7 +15,7 @@ use Tests\Support\Reconciliacion\ExistenciasFalsas;
 use Tests\Support\Reconciliacion\IaFalsa;
 use Tests\Support\Reconciliacion\InventarioFalso;
 
-uses(RefreshDatabase::class);
+uses(RefreshDatabaseAsOwner::class);
 
 it('una respuesta del modelo que no cumple el esquema se descarta', function (string $caso) {
     $producto = ProductoModel::create([

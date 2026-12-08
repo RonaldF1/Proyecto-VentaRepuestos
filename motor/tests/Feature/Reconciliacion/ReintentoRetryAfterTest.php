@@ -5,14 +5,14 @@ declare(strict_types=1);
 // Apartado 4.3.6 — Cuando la tienda o el modelo responden 429, el motor espera
 // lo indicado en Retry-After antes de reintentar y no entra en bucle.
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshDatabaseAsOwner;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Src\Reconciliacion\Infrastructure\Adapters\EsperaRetryAfter;
 use Src\Reconciliacion\Infrastructure\Adapters\GeminiReconciliadorAdapter;
 use Src\Reconciliacion\Infrastructure\Adapters\WooCommerceExistenciasAdapter;
 
-uses(RefreshDatabase::class);
+uses(RefreshDatabaseAsOwner::class);
 
 it('espera Retry-After y reintenta una vez cuando el modelo responde 429', function () {
     Http::preventStrayRequests();

@@ -17,7 +17,7 @@
             <directory>app</directory>
         </include>
     </source>
-    <php>
+        <php>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="APP_LOCALE" value="es"/>
@@ -28,9 +28,12 @@
         <env name="DB_HOST" value="127.0.0.1"/>
         <env name="DB_PORT" value="5432"/>
         <env name="DB_DATABASE" value="rdc_repuestos_api_testing"/>
-        <env name="DB_USERNAME" value="postgres"/>
-        <env name="DB_PASSWORD" value="secret123"/>
+        <env name="DB_USERNAME" value="rdc_app"/>
+        <env name="DB_PASSWORD" value="clave_app"/>
+        <env name="DB_ADMIN_USERNAME" value="rdc_admin"/>
+        <env name="DB_ADMIN_PASSWORD" value="clave_admin"/>
         <env name="DB_URL" value=""/>
+        <env name="DB_ADMIN_URL" value=""/>
         <env name="QUEUE_CONNECTION" value="sync"/>
     </php>
 </phpunit>
