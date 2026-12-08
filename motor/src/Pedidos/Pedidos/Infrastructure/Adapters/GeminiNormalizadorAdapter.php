@@ -104,7 +104,7 @@ Dirección recibida: "{$direccionTexto}"
 PROMPT;
 
         if (!empty($geminiKey)) {
-            $model = config('services.gemini.model', env('GEMINI_MODEL', 'gemini-1.5-flash'));
+            $model = config('services.gemini.model', env('GEMINI_MODEL', 'gemini-2.0-flash'));
             $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=" . $geminiKey;
 
             $response = Http::withOptions(['verify' => !app()->isLocal()])
