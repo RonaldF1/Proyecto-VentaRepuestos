@@ -12,6 +12,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(UsuarioSeeder::class);
+        
         // 1. Limpiar datos existentes
         Bitacora::truncate();
         Pedido::truncate();
