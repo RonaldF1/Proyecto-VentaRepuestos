@@ -52,19 +52,10 @@ class AppServiceProvider extends ServiceProvider
         Date::use(CarbonImmutable::class);
         Model::shouldBeStrict(! $this->app->environment('production'));
 
-        // 1. TOKENS: 5 solicitudes por minuto por IP.
+        // 1. TOKENS: 5 solicitudes por minuto por IP (429 manejado en bootstrap/app.php).
         RateLimiter::for('tokens', function (Request $request) {
             return Limit::perMinute(5)
-                ->by('tokens:' . $request->ip())
-                ->response(function (Request $request, array $headers) {
-                    return response()->json([
-                        'error' => [
-                            'codigo' => 'limite_excedido',
-                            'mensaje' => 'Demasiados intentos. Intente mas tarde.',
-                            'detalles' => [],
-                        ],
-                    ], 429, $headers);
-                });
+                ->by('tokens:' . ($request->ip() ?? 'desconocida'));
         });
 
         // 2. API: 60 solicitudes por minuto por token.
@@ -73,31 +64,13 @@ class AppServiceProvider extends ServiceProvider
                 ?: 'ip:' . ($request->ip() ?? 'desconocida');
 
             return Limit::perMinute(60)
-                ->by('api:' . hash('sha256', $identificador))
-                ->response(function (Request $request, array $headers) {
-                    return response()->json([
-                        'error' => [
-                            'codigo' => 'limite_excedido',
-                            'mensaje' => 'Limite de solicitudes de API excedido.',
-                            'detalles' => [],
-                        ],
-                    ], 429, $headers);
-                });
+                ->by('api:' . hash('sha256', $identificador));
         });
 
         // 3. WEBHOOKS: 120 solicitudes por minuto por IP.
         RateLimiter::for('webhooks', function (Request $request) {
             return Limit::perMinute(120)
-                ->by('webhooks:' . ($request->ip() ?? 'desconocida'))
-                ->response(function (Request $request, array $headers) {
-                    return response()->json([
-                        'error' => [
-                            'codigo' => 'limite_excedido',
-                            'mensaje' => 'Limite de webhooks excedido.',
-                            'detalles' => [],
-                        ],
-                    ], 429, $headers);
-                });
+                ->by('webhooks:' . ($request->ip() ?? 'desconocida'));
         });
 
         // 4. PERMISOS: solo administrador ejecuta reconciliaciones.
