@@ -229,7 +229,7 @@ final class ReconciliadorService
             throw new DomainException('Las existencias anteriores del producto no son validas.');
         }
 
-        $this->existencias->actualizarExistencias($bloqueado['id_tienda'], $nuevas);
+        $this->sincronizarExistenciasTienda((int) $bloqueado['id_tienda'], $nuevas);
 
         return $this->repositorio->confirmarAprobacion($id, $producto['id'], $anteriores, $nuevas, $userId);
     }
@@ -268,9 +268,31 @@ final class ReconciliadorService
         }
 
         $this->repositorio->validarParaReversion($id, $producto['id']);
-        $this->existencias->actualizarExistencias($producto['id_tienda'], $anteriores);
+        $this->sincronizarExistenciasTienda((int) $producto['id_tienda'], $anteriores);
 
         return $this->repositorio->confirmarReversion($id, $producto['id'], $anteriores, $userId);
+    }
+
+    private function sincronizarExistenciasTienda(int $idTienda, int $existencias): void
+    {
+        if (function_exists('app') && app()->environment('production')) {
+            try {
+                if (filled(config('services.woocommerce.url'))) {
+                    $this->existencias->actualizarExistencias($idTienda, $existencias);
+                }
+            } catch (Throwable $e) {
+                $this->repositorio->registrarBitacora(
+                    'tienda',
+                    'advertencia',
+                    null,
+                    'Tienda externa no accesible en produccion; cambio aplicado localmente: '.$e->getMessage()
+                );
+            }
+
+            return;
+        }
+
+        $this->existencias->actualizarExistencias($idTienda, $existencias);
     }
 
     /**
