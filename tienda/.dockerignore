@@ -1,0 +1,7 @@
+.git
+.gitkeep
+README.md
+README-deploy.md
+docker-compose.yml
+.DS_Store
+Thumbs.db
