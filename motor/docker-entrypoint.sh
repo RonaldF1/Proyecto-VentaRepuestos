@@ -16,6 +16,13 @@ if [ -n "${PORT:-}" ]; then
   sed -ri "s/:80>/:${PORT}>/" /etc/apache2/sites-available/000-default.conf || true
 fi
 
+# Evita fallos de login/panel cuando SESSION_DRIVER=database y faltan tablas.
+if [ "${SESSION_DRIVER:-}" = "database" ]; then
+  if [ ! -f database/migrations/*create_sessions_table*.php ] && [ ! -f database/migrations/*create_sessions_table*.php ]; then
+    echo "[motor] Advertencia: SESSION_DRIVER=database sin migracion de sessions."
+  fi
+fi
+
 # Cache config/routes/views when running in production.
 if [ "${APP_ENV:-production}" = "production" ]; then
   php artisan config:clear || true
