@@ -19,7 +19,8 @@ require __DIR__.'/../src/Inventario.php';
 $rutaInventario = getenv('HEREDADO_INVENTARIO') ?: __DIR__.'/../inventario.json';
 $rutaWsdl = __DIR__.'/../inventario.wsdl';
 
-$esHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && $_SERVER['HTTPS'] !== 'off';
+$esHttps = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1:8081';
 $hostPermitido = getenv('HEREDADO_PUBLIC_HOST') ?: $host;
 if (! preg_match('/^[a-zA-Z0-9.\-:]+$/', $hostPermitido) || str_contains($hostPermitido, '..')) {
