@@ -3,9 +3,9 @@ values:
   - key: url_tienda
     value: ''
   - key: consumer_key
-    secret: true
+    value: ''
   - key: consumer_secret
-    secret: true
+    value: ''
   - key: producto_id
     value: ''
 color: 0
