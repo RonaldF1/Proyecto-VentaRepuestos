@@ -17,6 +17,11 @@ final class ValidadorEsquemaReconciliacion
     private const RUTA_ESQUEMA = 'esquemas/reconciliacion.json';
 
     /**
+     * @var array<string, mixed>|null
+     */
+    private ?array $esquemaCache = null;
+
+    /**
      * @param  array<string, mixed>  $salida
      * @return list<string> errores encontrados; lista vacia si la salida es valida
      */
@@ -115,6 +120,10 @@ final class ValidadorEsquemaReconciliacion
      */
     private function esquema(): array
     {
+        if ($this->esquemaCache !== null) {
+            return $this->esquemaCache;
+        }
+
         $ruta = resource_path(self::RUTA_ESQUEMA);
         $contenido = file_get_contents($ruta);
 
@@ -124,6 +133,7 @@ final class ValidadorEsquemaReconciliacion
 
         /** @var array<string, mixed> $esquema */
         $esquema = json_decode($contenido, true, 512, JSON_THROW_ON_ERROR);
+        $this->esquemaCache = $esquema;
 
         return $esquema;
     }

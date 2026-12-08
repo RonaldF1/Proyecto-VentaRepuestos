@@ -120,11 +120,20 @@ final class SoapInventarioAdapter implements InventarioHeredadoPort
                 continue;
             }
 
+            $existencias = $articulo['existencias'] ?? null;
+            if (is_string($existencias) && preg_match('/^-?\d+$/', $existencias) === 1) {
+                $existencias = (int) $existencias;
+            }
+
+            if (! is_int($existencias) || $existencias < 0) {
+                throw new \RuntimeException('El inventario heredado devolvio existencias invalidas para '.$articulo['codigo'].'.');
+            }
+
             $articulos[] = [
                 'codigo' => (string) $articulo['codigo'],
                 'descripcion' => (string) ($articulo['descripcion'] ?? ''),
                 'categoria' => (string) ($articulo['categoria'] ?? ''),
-                'existencias' => (int) ($articulo['existencias'] ?? 0),
+                'existencias' => $existencias,
                 'bodega' => (string) ($articulo['bodega'] ?? ''),
             ];
         }

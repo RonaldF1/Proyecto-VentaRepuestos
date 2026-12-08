@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace Src\Reconciliacion\Application;
 
-use Illuminate\Support\Str;
-use Src\Catalogo\Productos\Infrastructure\Persistence\Models\ProductoModel;
-use Src\Integracion\Bitacora\Infrastructure\Persistence\Models\BitacoraModel;
+use DomainException;
 use Src\Reconciliacion\Domain\Contracts\ActualizadorExistenciasPort;
 use Src\Reconciliacion\Domain\Contracts\InventarioHeredadoPort;
+use Src\Reconciliacion\Domain\Contracts\ReconciliacionRepositoryPort;
 use Src\Reconciliacion\Domain\Contracts\ReconciliadorIaPort;
 use Src\Reconciliacion\Domain\Servicios\ValidadorEsquemaReconciliacion;
-use Src\Reconciliacion\Infrastructure\Persistence\Models\ReconciliacionDecisionModel;
-use Src\Reconciliacion\Infrastructure\Persistence\Models\ReconciliacionModel;
 use Throwable;
 
 /**
@@ -26,12 +23,20 @@ use Throwable;
  */
 final class ReconciliadorService
 {
+    private readonly ReconciliacionRepositoryPort $repositorio;
+
+    private readonly ?float $umbralConfianza;
+
     public function __construct(
         private readonly InventarioHeredadoPort $inventario,
         private readonly ReconciliadorIaPort $ia,
         private readonly ActualizadorExistenciasPort $existencias,
         private readonly ValidadorEsquemaReconciliacion $validador,
+        ?ReconciliacionRepositoryPort $repositorio = null,
+        ?float $umbralConfianza = null,
     ) {
+        $this->repositorio = $repositorio ?? app(ReconciliacionRepositoryPort::class);
+        $this->umbralConfianza = $umbralConfianza !== null ? max(0.0, min(1.0, $umbralConfianza)) : null;
     }
 
     /**
@@ -39,7 +44,7 @@ final class ReconciliadorService
      */
     public function ejecutar(?int $userId = null): array
     {
-        $runId = (string) Str::uuid();
+        $runId = $this->generarUuid();
         $resumen = [
             'ejecutada' => false,
             'run_id' => $runId,
@@ -56,7 +61,7 @@ final class ReconciliadorService
             $articulos = $this->inventario->listarInventario();
         } catch (Throwable $e) {
             // Un SOAP Fault no tumba el motor: se registra y se informa.
-            $this->bitacora('heredado', 'fallo', null, $e->getMessage());
+            $this->repositorio->registrarBitacora('heredado', 'fallo', null, $e->getMessage());
             $resumen['errores']++;
 
             return $resumen;
@@ -64,27 +69,56 @@ final class ReconciliadorService
 
         $resumen['ejecutada'] = true;
 
-        $productos = ProductoModel::query()->orderBy('id')->get();
-        /** @var array<string, ProductoModel> $porSku */
-        $porSku = $productos->keyBy(static fn (ProductoModel $p): string => (string) $p->sku)->all();
+        $productos = $this->repositorio->listarProductos();
+        $porSku = [];
+        $porId = [];
+        foreach ($productos as $p) {
+            $porSku[$p['sku']] = $p;
+            $porId[$p['id']] = $p;
+        }
         $candidatos = $this->candidatos($productos);
 
         foreach ($articulos as $articulo) {
             $resumen['articulos']++;
             $codigo = (string) ($articulo['codigo'] ?? '');
 
+            $existenciasNuevas = $this->normalizarExistenciasEntrantes($articulo['existencias'] ?? null);
+            if ($existenciasNuevas === null) {
+                $this->repositorio->registrarBitacora(
+                    'heredado',
+                    'fallo',
+                    null,
+                    "Articulo {$codigo}: existencias invalidas o ausentes; se omite para evitar aplicar stock incorrecto."
+                );
+                $resumen['errores']++;
+
+                continue;
+            }
+
             // 4.2.2: primero, y sin IA, codigo == SKU.
             if (isset($porSku[$codigo])) {
                 $resumen['por_sku']++;
                 $producto = $porSku[$codigo];
 
-                $this->registrarYAplicar([
+                $propuesta = [
                     'codigo_articulo' => $codigo,
-                    'id_producto' => (int) $producto->id,
+                    'id_producto' => $producto['id'],
                     'confianza' => 1.0,
                     'justificacion' => 'Coincidencia exacta entre codigo heredado y SKU.',
                     'origen' => 'sku',
-                ], $articulo, $producto, $runId, $userId, $resumen);
+                ];
+
+                $motivo = $this->motivoNoAplicable($producto);
+
+                if ($motivo !== null) {
+                    $propuesta['justificacion'] .= ' '.$motivo;
+                    $this->repositorio->guardarPendiente($propuesta, $articulo, $existenciasNuevas, $runId);
+                    $resumen['pendientes']++;
+
+                    continue;
+                }
+
+                $this->registrarYAplicar($propuesta, $articulo, $existenciasNuevas, $producto, $runId, $userId, $resumen);
 
                 continue;
             }
@@ -92,9 +126,9 @@ final class ReconciliadorService
             $resumen['propuestas_ia']++;
 
             try {
-                $salida = $this->ia->proponer($articulo, $candidatos);
+                $salida = $this->ia->proponer($articulo, $this->filtrarCandidatos($articulo, $candidatos));
             } catch (Throwable $e) {
-                $this->bitacora('ia', 'fallo', null, $e->getMessage());
+                $this->repositorio->registrarBitacora('ia', 'fallo', null, $e->getMessage());
                 $resumen['errores']++;
 
                 continue;
@@ -103,26 +137,24 @@ final class ReconciliadorService
             $errores = $this->validador->validar($salida);
 
             if ($errores !== []) {
-                $this->bitacora('ia', 'fallo', null, 'Propuesta descartada: '.implode(' ', $errores));
+                $this->repositorio->registrarBitacora('ia', 'fallo', null, 'Propuesta descartada: '.implode(' ', $errores));
                 $resumen['descartadas']++;
 
                 continue;
             }
 
             if ((string) ($salida['codigo_articulo'] ?? '') !== $codigo) {
-                $this->bitacora('ia', 'fallo', null, 'Propuesta descartada: el codigo no coincide con el articulo enviado.');
+                $this->repositorio->registrarBitacora('ia', 'fallo', null, 'Propuesta descartada: el codigo no coincide con el articulo enviado.');
                 $resumen['descartadas']++;
 
                 continue;
             }
 
             $idProducto = $salida['id_producto'] !== null ? (int) $salida['id_producto'] : null;
-            $producto = $idProducto !== null
-                ? $productos->first(static fn (ProductoModel $p): bool => (int) $p->id === $idProducto)
-                : null;
+            $producto = $idProducto !== null ? ($porId[$idProducto] ?? null) : null;
 
             if ($idProducto !== null && $producto === null) {
-                $this->bitacora('ia', 'fallo', null, 'Propuesta descartada: id_producto inexistente.');
+                $this->repositorio->registrarBitacora('ia', 'fallo', null, 'Propuesta descartada: id_producto inexistente.');
                 $resumen['descartadas']++;
 
                 continue;
@@ -130,7 +162,7 @@ final class ReconciliadorService
 
             $propuesta = [
                 'codigo_articulo' => $codigo,
-                'id_producto' => $producto?->id,
+                'id_producto' => $producto['id'] ?? null,
                 'confianza' => (float) $salida['confianza'],
                 'justificacion' => (string) $salida['justificacion'],
                 'origen' => 'ia',
@@ -138,12 +170,18 @@ final class ReconciliadorService
 
             // 4.2.5: umbral de confianza.
             if ($propuesta['confianza'] >= $this->umbral() && $producto !== null) {
-                $this->registrarYAplicar($propuesta, $articulo, $producto, $runId, $userId, $resumen);
+                $motivo = $this->motivoNoAplicable($producto);
 
-                continue;
+                if ($motivo === null) {
+                    $this->registrarYAplicar($propuesta, $articulo, $existenciasNuevas, $producto, $runId, $userId, $resumen);
+
+                    continue;
+                }
+
+                $propuesta['justificacion'] .= ' '.$motivo;
             }
 
-            $this->crearPendiente($propuesta, $articulo, $runId);
+            $this->repositorio->guardarPendiente($propuesta, $articulo, $existenciasNuevas, $runId);
             $resumen['pendientes']++;
         }
 
@@ -155,34 +193,45 @@ final class ReconciliadorService
      */
     public function aprobar(int $id, ?int $userId = null): array
     {
-        $registro = $this->buscar($id);
+        $registro = $this->repositorio->buscarPorId($id);
 
-        if (! $registro->estaPendiente()) {
-            throw new \DomainException('Solo se puede aprobar una propuesta pendiente.');
+        if ($registro['estado'] !== 'pendiente') {
+            throw new DomainException('Solo se puede aprobar una propuesta pendiente.');
         }
 
-        if ($registro->id_producto === null) {
-            throw new \DomainException('La propuesta no tiene un producto asociado; debe rechazarse.');
+        if ($registro['id_producto'] === null) {
+            throw new DomainException('La propuesta no tiene un producto asociado; debe rechazarse.');
         }
 
-        $producto = ProductoModel::query()->findOrFail($registro->id_producto);
-        $anteriores = $producto->existencias;
-        $nuevas = (int) $registro->existencias_nuevas;
+        $producto = $this->repositorio->buscarProductoPorId($registro['id_producto']);
+        if ($producto === null) {
+            throw new DomainException('El producto asociado a la propuesta ya no existe.');
+        }
 
-        $this->existencias->actualizarExistencias((int) $producto->id_tienda, $nuevas);
-        $producto->update(['existencias' => $nuevas]);
+        $motivo = $this->motivoNoAplicable($producto);
+        if ($motivo !== null) {
+            throw new DomainException($motivo);
+        }
 
-        $registro->update([
-            'estado' => 'aprobada',
-            'existencias_anteriores' => $anteriores,
-            'existencias_nuevas' => $nuevas,
-            'decidido_por' => $userId,
-            'decidido_en' => now(),
-        ]);
+        $nuevas = $this->normalizarExistenciasEntrantes($registro['existencias_nuevas']);
+        if ($nuevas === null) {
+            throw new DomainException('Las existencias propuestas no son validas.');
+        }
 
-        $this->registrarDecision($registro, $userId, 'aprobar', 'pendiente', 'aprobada');
+        $bloqueado = $this->repositorio->bloquearParaAprobacion($id, $producto['id']);
+        $motivoActual = $this->motivoNoAplicable($bloqueado);
+        if ($motivoActual !== null) {
+            throw new DomainException($motivoActual);
+        }
 
-        return $registro->fresh()?->toContractArray() ?? [];
+        $anteriores = $this->normalizarExistenciasEntrantes($bloqueado['existencias']);
+        if ($anteriores === null) {
+            throw new DomainException('Las existencias anteriores del producto no son validas.');
+        }
+
+        $this->existencias->actualizarExistencias($bloqueado['id_tienda'], $nuevas);
+
+        return $this->repositorio->confirmarAprobacion($id, $producto['id'], $anteriores, $nuevas, $userId);
     }
 
     /**
@@ -190,21 +239,7 @@ final class ReconciliadorService
      */
     public function rechazar(int $id, ?int $userId = null): array
     {
-        $registro = $this->buscar($id);
-
-        if (! $registro->estaPendiente()) {
-            throw new \DomainException('Solo se puede rechazar una propuesta pendiente.');
-        }
-
-        $registro->update([
-            'estado' => 'rechazada',
-            'decidido_por' => $userId,
-            'decidido_en' => now(),
-        ]);
-
-        $this->registrarDecision($registro, $userId, 'rechazar', 'pendiente', 'rechazada');
-
-        return $registro->fresh()?->toContractArray() ?? [];
+        return $this->repositorio->rechazar($id, $userId);
     }
 
     /**
@@ -212,173 +247,193 @@ final class ReconciliadorService
      */
     public function revertir(int $id, ?int $userId = null): array
     {
-        $registro = $this->buscar($id);
+        $registro = $this->repositorio->buscarPorId($id);
 
-        if (! $registro->estaAprobada()) {
-            throw new \DomainException('Solo se puede revertir una propuesta aprobada.');
+        if ($registro['estado'] !== 'aprobada') {
+            throw new DomainException('Solo se puede revertir una propuesta aprobada.');
         }
 
-        if ($registro->id_producto === null || $registro->existencias_anteriores === null) {
-            throw new \DomainException('La propuesta no guarda las existencias anteriores.');
+        if ($registro['id_producto'] === null || $registro['existencias_anteriores'] === null) {
+            throw new DomainException('La propuesta no guarda las existencias anteriores.');
         }
 
-        $producto = ProductoModel::query()->findOrFail($registro->id_producto);
-        $anteriores = (int) $registro->existencias_anteriores;
-
-        $this->existencias->actualizarExistencias((int) $producto->id_tienda, $anteriores);
-        $producto->update(['existencias' => $anteriores]);
-
-        // Vuelve a la cola: queda pendiente de una nueva decision.
-        $registro->update([
-            'estado' => 'pendiente',
-            'decidido_por' => null,
-            'decidido_en' => null,
-        ]);
-
-        $this->registrarDecision($registro, $userId, 'revertir', 'aprobada', 'pendiente', $anteriores);
-
-        return $registro->fresh()?->toContractArray() ?? [];
-    }
-
-    private function buscar(int $id): ReconciliacionModel
-    {
-        $registro = ReconciliacionModel::query()->find($id);
-
-        if ($registro === null) {
-            throw new \Illuminate\Database\Eloquent\ModelNotFoundException('Propuesta de reconciliacion no encontrada.');
+        $producto = $this->repositorio->buscarProductoPorId($registro['id_producto']);
+        if ($producto === null) {
+            throw new DomainException('El producto asociado a la propuesta ya no existe.');
         }
 
-        return $registro;
+        $anteriores = $this->normalizarExistenciasEntrantes($registro['existencias_anteriores']);
+        if ($anteriores === null) {
+            throw new DomainException('La propuesta no guarda existencias anteriores validas.');
+        }
+
+        $this->repositorio->validarParaReversion($id, $producto['id']);
+        $this->existencias->actualizarExistencias($producto['id_tienda'], $anteriores);
+
+        return $this->repositorio->confirmarReversion($id, $producto['id'], $anteriores, $userId);
     }
 
     /**
      * @param  array{codigo_articulo: string, id_producto: int|null, confianza: float, justificacion: string, origen: string}  $propuesta
      * @param  array<string, mixed>  $articulo
+     * @param  array{id: int, id_tienda: int, sku: string, tipo: string, existencias: int|null}  $producto
      * @param  array<string, mixed>  $resumen
      */
     private function registrarYAplicar(
         array $propuesta,
         array $articulo,
-        ProductoModel $producto,
+        int $existenciasNuevas,
+        array $producto,
         string $runId,
         ?int $userId,
         array &$resumen,
     ): void {
-        $anteriores = $producto->existencias;
-        $nuevas = (int) ($articulo['existencias'] ?? 0);
+        $anteriores = $producto['existencias'];
+        $nuevas = $existenciasNuevas;
 
-        $registro = ReconciliacionModel::create([
-            'codigo_articulo' => (string) $articulo['codigo'],
-            'descripcion' => (string) ($articulo['descripcion'] ?? ''),
-            'categoria' => $articulo['categoria'] ?? null,
-            'bodega' => $articulo['bodega'] ?? null,
-            'id_producto' => (int) $producto->id,
-            'confianza' => $propuesta['confianza'],
-            'justificacion' => $propuesta['justificacion'],
-            'estado' => 'aprobada',
-            'origen' => $propuesta['origen'],
-            'existencias_anteriores' => $anteriores,
-            'existencias_nuevas' => $nuevas,
-            'run_id' => $runId,
-            'decidido_por' => $userId,
-            'decidido_en' => now(),
-        ]);
+        $reconciliacionId = $this->repositorio->crearRegistroAplicacion(
+            $propuesta,
+            $articulo,
+            $producto['id'],
+            $anteriores,
+            $nuevas,
+            $runId,
+        );
 
         try {
-            $this->existencias->actualizarExistencias((int) $producto->id_tienda, $nuevas);
+            $this->existencias->actualizarExistencias($producto['id_tienda'], $nuevas);
         } catch (Throwable $e) {
-            $registro->update(['estado' => 'pendiente', 'decidido_por' => null, 'decidido_en' => null]);
-            $this->bitacora('tienda', 'fallo', null, 'No se pudo actualizar existencias: '.$e->getMessage());
+            $this->repositorio->registrarBitacora('tienda', 'fallo', null, 'No se pudo actualizar existencias: '.$e->getMessage());
             $resumen['errores']++;
 
             return;
         }
 
-        $producto->update(['existencias' => $nuevas]);
-
-        $this->registrarDecision($registro, $userId, 'aplicar', 'propuesta', 'aprobada');
+        $this->repositorio->confirmarAplicacion($reconciliacionId, $producto['id'], $anteriores, $nuevas, $userId);
         $resumen['aplicadas']++;
     }
 
     /**
-     * @param  array{codigo_articulo: string, id_producto: int|null, confianza: float, justificacion: string, origen: string}  $propuesta
-     * @param  array<string, mixed>  $articulo
+     * @param  array{sku: string, tipo: string, existencias: int|null}  $producto
      */
-    private function crearPendiente(array $propuesta, array $articulo, string $runId): ReconciliacionModel
+    private function motivoNoAplicable(array $producto): ?string
     {
-        return ReconciliacionModel::create([
-            'codigo_articulo' => (string) $articulo['codigo'],
-            'descripcion' => (string) ($articulo['descripcion'] ?? ''),
-            'categoria' => $articulo['categoria'] ?? null,
-            'bodega' => $articulo['bodega'] ?? null,
-            'id_producto' => $propuesta['id_producto'],
-            'confianza' => $propuesta['confianza'],
-            'justificacion' => $propuesta['justificacion'],
-            'estado' => 'pendiente',
-            'origen' => $propuesta['origen'],
-            'existencias_anteriores' => null,
-            'existencias_nuevas' => (int) ($articulo['existencias'] ?? 0),
-            'run_id' => $runId,
-        ]);
-    }
+        if ($producto['tipo'] !== 'simple') {
+            return sprintf(
+                'Producto %s (SKU %s): las existencias se gestionan por variaciones o componentes; requiere revision manual.',
+                $producto['tipo'],
+                $producto['sku'],
+            );
+        }
 
-    private function registrarDecision(
-        ReconciliacionModel $registro,
-        ?int $userId,
-        string $accion,
-        string $estadoAnterior,
-        string $estadoNuevo,
-        ?int $existenciasRestauradas = null,
-    ): void {
-        ReconciliacionDecisionModel::create([
-            'reconciliacion_id' => (int) $registro->id,
-            'user_id' => $userId,
-            'accion' => $accion,
-            'estado_anterior' => $estadoAnterior,
-            'estado_nuevo' => $estadoNuevo,
-            'existencias_restauradas' => $existenciasRestauradas,
-        ]);
+        if ($producto['existencias'] === null) {
+            return sprintf(
+                'Producto sin existencias anteriores (SKU %s): no se puede revertir; requiere revision manual.',
+                $producto['sku'],
+            );
+        }
+
+        return null;
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, ProductoModel>  $productos
+     * Reduce el contexto enviado al modelo de IA a los 20 candidatos mas relevantes
+     * cuando el catalogo es grande, ahorrando tokens y latencia.
+     *
+     * @param  array<string, mixed>  $articulo
+     * @param  list<array{id: int, sku: string, nombre: string, categorias: list<string>}>  $candidatos
      * @return list<array{id: int, sku: string, nombre: string, categorias: list<string>}>
      */
-    private function candidatos(\Illuminate\Support\Collection $productos): array
+    private function filtrarCandidatos(array $articulo, array $candidatos, int $limite = 20): array
     {
-        return $productos
-            ->map(static fn (ProductoModel $p): array => [
-                'id' => (int) $p->id,
-                'sku' => (string) $p->sku,
-                'nombre' => (string) $p->nombre,
-                'categorias' => array_values($p->categorias ?? []),
-            ])
-            ->values()
-            ->all();
+        if (count($candidatos) <= $limite) {
+            return $candidatos;
+        }
+
+        $textoArticulo = mb_strtolower(
+            trim(($articulo['descripcion'] ?? '').' '.($articulo['categoria'] ?? '').' '.($articulo['codigo'] ?? ''))
+        );
+        $palabras = array_values(array_filter(
+            preg_split('/[\s\-\/_,.;:]+/', $textoArticulo) ?: [],
+            static fn (string $w): bool => mb_strlen($w) >= 3
+        ));
+
+        if ($palabras === []) {
+            return array_slice($candidatos, 0, $limite);
+        }
+
+        $puntuados = [];
+        foreach ($candidatos as $idx => $c) {
+            $textoCandidato = mb_strtolower($c['nombre'].' '.$c['sku'].' '.implode(' ', $c['categorias']));
+            $puntaje = 0;
+            foreach ($palabras as $palabra) {
+                if (str_contains($textoCandidato, $palabra)) {
+                    $puntaje++;
+                }
+            }
+            $puntuados[] = ['puntaje' => $puntaje, 'idx' => $idx, 'candidato' => $c];
+        }
+
+        usort($puntuados, static fn (array $a, array $b): int => $b['puntaje'] <=> $a['puntaje'] ?: $a['idx'] <=> $b['idx']);
+
+        return array_map(
+            static fn (array $item): array => $item['candidato'],
+            array_slice($puntuados, 0, $limite)
+        );
+    }
+
+    /**
+     * @param  list<array{id: int, sku: string, nombre: string, categorias: list<string>}>  $productos
+     * @return list<array{id: int, sku: string, nombre: string, categorias: list<string>}>
+     */
+    private function candidatos(array $productos): array
+    {
+        $lista = [];
+        foreach ($productos as $p) {
+            $lista[] = [
+                'id' => $p['id'],
+                'sku' => $p['sku'],
+                'nombre' => $p['nombre'],
+                'categorias' => $p['categorias'],
+            ];
+        }
+
+        return $lista;
     }
 
     private function umbral(): float
     {
-        return (float) config('services.reconciliacion.umbral_confianza', 0.85);
+        if ($this->umbralConfianza !== null) {
+            return $this->umbralConfianza;
+        }
+
+        $valor = function_exists('config') ? config('services.reconciliacion.umbral_confianza', 0.85) : 0.85;
+        if (! is_numeric($valor)) {
+            return 0.85;
+        }
+
+        return max(0.0, min(1.0, (float) $valor));
     }
 
-    private function bitacora(string $sistema, string $estado, ?int $codigoHttp, string $error): void
+    private function normalizarExistenciasEntrantes(mixed $valor): ?int
     {
-        try {
-            BitacoraModel::create([
-                'fecha' => now(),
-                'direccion' => 'saliente',
-                'sistema' => $sistema,
-                'operacion' => 'reconciliar_inventario',
-                'estado' => $estado,
-                'codigo_http' => $codigoHttp,
-                'intentos' => 1,
-                'duracion_ms' => 0,
-                'correlacion' => 'reconciliacion',
-                'error' => $error,
-            ]);
-        } catch (Throwable) {
-            // La bitacora nunca debe tumbar la reconciliacion.
+        if (is_int($valor)) {
+            return $valor >= 0 ? $valor : null;
         }
+
+        if (is_string($valor) && preg_match('/^\d+$/', $valor) === 1) {
+            return (int) $valor;
+        }
+
+        return null;
+    }
+
+    private function generarUuid(): string
+    {
+        $bytes = random_bytes(16);
+        $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+        $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
+
+        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
     }
 }

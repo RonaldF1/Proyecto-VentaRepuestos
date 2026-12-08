@@ -3,7 +3,7 @@
 return [
 
     'gemini' => [
-        'model' => env('GEMINI_MODEL', 'gemini-1.5-flash'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.0-flash'),
         'key'   => env('GEMINI_API_KEY'),
         'timeout' => (int) env('GEMINI_TIMEOUT', 30),
     ],

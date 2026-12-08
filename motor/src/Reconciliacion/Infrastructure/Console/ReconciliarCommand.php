@@ -42,6 +42,6 @@ final class ReconciliarCommand extends Command
 
         $this->info('Reconciliacion terminada. run_id: '.$resumen['run_id']);
 
-        return self::SUCCESS;
+        return ($resumen['errores'] ?? 0) > 0 ? self::FAILURE : self::SUCCESS;
     }
 }

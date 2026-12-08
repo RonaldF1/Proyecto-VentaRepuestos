@@ -47,7 +47,11 @@ class ReconciliacionController extends ApiController
     {
         $resumen = $servicio->ejecutar($this->usuarioId($request));
 
-        return response()->json($resumen, 202);
+        $status = ! ($resumen['ejecutada'] ?? false)
+            ? 502
+            : (($resumen['errores'] ?? 0) > 0 ? 207 : 200);
+
+        return response()->json($resumen, $status);
     }
 
     public function aprobar(Request $request, int $id, ReconciliadorService $servicio): JsonResponse
@@ -57,7 +61,12 @@ class ReconciliacionController extends ApiController
         } catch (ModelNotFoundException) {
             return $this->errorResponse('no_encontrado', 'La propuesta no existe.', [], 404);
         } catch (\DomainException $e) {
-            return $this->errorResponse('conflicto', $e->getMessage(), [], 409);
+            $codigo = str_contains($e->getMessage(), 'no existe') ? 'no_encontrado' : 'conflicto';
+            $status = $codigo === 'no_encontrado' ? 404 : 409;
+
+            return $this->errorResponse($codigo, $e->getMessage(), [], $status);
+        } catch (\Throwable $e) {
+            return $this->errorResponse('error_externo', 'No se pudo actualizar el inventario en la tienda.', ['detalle' => $e->getMessage()], 502);
         }
 
         return response()->json($datos);
@@ -70,7 +79,10 @@ class ReconciliacionController extends ApiController
         } catch (ModelNotFoundException) {
             return $this->errorResponse('no_encontrado', 'La propuesta no existe.', [], 404);
         } catch (\DomainException $e) {
-            return $this->errorResponse('conflicto', $e->getMessage(), [], 409);
+            $codigo = str_contains($e->getMessage(), 'no existe') ? 'no_encontrado' : 'conflicto';
+            $status = $codigo === 'no_encontrado' ? 404 : 409;
+
+            return $this->errorResponse($codigo, $e->getMessage(), [], $status);
         }
 
         return response()->json($datos);
@@ -83,7 +95,12 @@ class ReconciliacionController extends ApiController
         } catch (ModelNotFoundException) {
             return $this->errorResponse('no_encontrado', 'La propuesta no existe.', [], 404);
         } catch (\DomainException $e) {
-            return $this->errorResponse('conflicto', $e->getMessage(), [], 409);
+            $codigo = str_contains($e->getMessage(), 'no existe') ? 'no_encontrado' : 'conflicto';
+            $status = $codigo === 'no_encontrado' ? 404 : 409;
+
+            return $this->errorResponse($codigo, $e->getMessage(), [], $status);
+        } catch (\Throwable $e) {
+            return $this->errorResponse('error_externo', 'No se pudo actualizar el inventario en la tienda.', ['detalle' => $e->getMessage()], 502);
         }
 
         return response()->json($datos);

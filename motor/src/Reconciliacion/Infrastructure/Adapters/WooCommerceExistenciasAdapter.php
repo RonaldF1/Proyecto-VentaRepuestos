@@ -39,6 +39,10 @@ final class WooCommerceExistenciasAdapter implements ActualizadorExistenciasPort
             throw new \RuntimeException('WooCommerce no esta configurado (WOOCOMMERCE_URL/KEY/SECRET).');
         }
 
+        if (! str_starts_with(strtolower($url), 'https://')) {
+            throw new \RuntimeException('WOOCOMMERCE_URL debe usar HTTPS para no exponer credenciales.');
+        }
+
         $inicio = microtime(true);
         $intentos = 0;
         $codigoHttp = null;

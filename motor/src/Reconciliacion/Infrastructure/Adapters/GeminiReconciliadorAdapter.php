@@ -37,7 +37,7 @@ final class GeminiReconciliadorAdapter implements ReconciliadorIaPort
             throw new \RuntimeException('GEMINI_API_KEY no esta configurada; no se puede proponer una pareja.');
         }
 
-        $modelo = (string) config('services.gemini.model', 'gemini-1.5-flash');
+        $modelo = (string) config('services.gemini.model', 'gemini-2.0-flash');
         $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$modelo}:generateContent";
         $inicio = microtime(true);
         $intentos = 0;
@@ -137,6 +137,11 @@ PROMPT;
 
     private function extraerJson(string $texto): string
     {
+        $texto = trim($texto);
+        if ($texto !== '' && str_starts_with($texto, '{') && str_ends_with($texto, '}')) {
+            return $texto;
+        }
+
         $inicio = strpos($texto, '{');
         $fin = strrpos($texto, '}');
 
@@ -144,7 +149,13 @@ PROMPT;
             return $texto;
         }
 
-        return substr($texto, $inicio, $fin - $inicio + 1);
+        $json = substr($texto, $inicio, $fin - $inicio + 1);
+        json_decode($json, true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            return $texto;
+        }
+
+        return $json;
     }
 
     private function registrar(
